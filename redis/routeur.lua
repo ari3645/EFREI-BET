@@ -1,10 +1,11 @@
+#!lua name=routeur
 
 local function router_evenement(keys, args)
   local publie, traitement = keys[1], keys[2]
 
   local brut = redis.call('LMOVE', publie, traitement, 'LEFT', 'RIGHT')
   if not brut then
-    return false            -- rien à router
+    return false           
   end
 
   local evenement = cjson.decode(brut)
@@ -24,5 +25,5 @@ end
 redis.register_function{
   function_name = 'router_evenement',
   callback = router_evenement,
-  flags = { 'no-cluster' }   -- les clés des récepteurs sont calculées dans le script
+  flags = { 'no-cluster' }   
 }
