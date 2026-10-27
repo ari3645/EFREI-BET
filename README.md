@@ -37,9 +37,26 @@ Application  de paris sportifs, construite comme un ensemble de services indépe
 - `agregats_*.json` : les agrégats de chaque service, y compris les réplicas du service Paris.
 - `evenement_*.json` : un fichier par événement échangé entre services.
 
+## Étape 7 : stockage dans Redis
+
+Les agrégats de chaque service et les événements qu'ils échangent sont stockés dans Redis, uniquement avec des commandes `redis-cli`, sans code applicatif. Les agrégats sont des Hash. Les événements circulent dans des listes : chaque service publie les siens, un routeur les copie dans la file de chaque service récepteur, et chaque service les traite à son rythme, sans jamais appeler les autres.
+
+Pour garder les données cohérentes, un agrégat et l'événement qu'il provoque sont écrits dans la même transaction. Et si un événement arrive deux fois, le service qui le reçoit l'ignore.
+
+Pour le lancer (Docker Desktop requis), depuis la racine du dépôt :
+
+```powershell
+docker compose up -d redis
+docker compose exec -T redis bash /scripts/run.sh routeur.lua
+docker compose exec -T redis bash /scripts/run.sh 01-portefeuille-creer.redis
+```
+
+Les scripts suivants, de `02` à `12`, se lancent de la même façon, dans l'ordre. Le scénario complet, les étapes détaillées et les problèmes fréquents sont dans [`redis/README.md`](redis/README.md). Le choix de chaque clé et de chaque structure est expliqué dans [`redis/schema-cles.md`](redis/schema-cles.md).
+
 ## Équipe
 
 - Christophe CUI
 - Serenic MOHANRAJU
 - Albin RIVIERE
 - Nabil SAIED
+- Arthus MEURET
