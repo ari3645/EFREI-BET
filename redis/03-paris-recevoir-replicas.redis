@@ -1,0 +1,42 @@
+# =====================================================================
+# ROUTEUR puis SERVICE PARIS : création des réplicas
+# Événements reçus : PortefeuilleCréé et MatchCréé
+# =====================================================================
+
+# --- Le routeur copie chaque événement publié dans la liste "ready" de son récepteur.
+# On l'appelle une fois par événement (2 événements publiés).
+FCALL router_evenement 2 events:published events:routeur:processing
+FCALL router_evenement 2 events:published events:routeur:processing
+# Plus rien à router (réponse vide) :
+FCALL router_evenement 2 events:published events:routeur:processing
+LLEN events:published
+LLEN events:paris:ready
+
+# --- Paris traite le 1er événement : PortefeuilleCréé.
+# LMOVE le fait passer de "ready" à "processing" (atomique) et nous le renvoie.
+LMOVE events:paris:ready events:paris:processing LEFT RIGHT
+# Idempotence : identité de l'événement = type:agregatId:version. 0 = jamais vu, on le traite.
+SISMEMBER paris:evenements:traites PortefeuilleCréé:pf-001:1
+MULTI
+SADD paris:evenements:traites PortefeuilleCréé:pf-001:1
+# Réplica du portefeuille (lecture seule, mis à jour uniquement par les événements)
+HSET paris:replica:portefeuille:pf-001 portefeuilleId pf-001 utilisateurId u-001 nomUtilisateur albin solde 100 version 1
+# Petit index pour retrouver le portefeuille d'un utilisateur
+SET paris:replica:portefeuille-de:u-001 pf-001
+EXEC
+# Accusé de réception : on retire l'événement de "processing"
+LPOP events:paris:processing
+
+# --- Paris traite le 2e événement : MatchCréé.
+LMOVE events:paris:ready events:paris:processing LEFT RIGHT
+SISMEMBER paris:evenements:traites MatchCréé:m-001:1
+MULTI
+SADD paris:evenements:traites MatchCréé:m-001:1
+HSET paris:replica:match:m-001 matchId m-001 equipeDomicile PSG equipeExterieure OM heureDebut 2026-10-25T20:45:00+02:00 statut PROGRAMME coteDomicile 1.65 coteNul 3.9 coteExterieur 5.2 version 1
+EXEC
+LPOP events:paris:processing
+
+# Les deux files sont vides, les réplicas existent
+LLEN events:paris:ready
+LLEN events:paris:processing
+HGETALL paris:replica:match:m-001

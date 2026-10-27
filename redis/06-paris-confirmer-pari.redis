@@ -1,0 +1,22 @@
+# =====================================================================
+# ROUTEUR puis SERVICE PARIS - réplica du solde + commande ConfirmerPari
+# Déclenchée par l'événement SoldeModifié (raison = DEBIT)
+# =====================================================================
+
+FCALL router_evenement 2 events:published events:routeur:processing
+LMOVE events:paris:ready events:paris:processing LEFT RIGHT
+SISMEMBER paris:evenements:traites SoldeModifié:pf-001:2
+# Le pari est-il bien EN_ATTENTE ? (précondition de ConfirmerPari)
+HGET paris:pari:pari-042 statut
+
+MULTI
+SADD paris:evenements:traites SoldeModifié:pf-001:2
+# Mise à jour du réplica du portefeuille (version 1 -> 2)
+HSET paris:replica:portefeuille:pf-001 solde 90 version 2
+# ConfirmerPari : EN_ATTENTE -> ACCEPTE
+HSET paris:pari:pari-042 statut ACCEPTE dateMiseAJour 2026-10-08T12:00:02+02:00
+HINCRBY paris:pari:pari-042 version 1
+EXEC
+LPOP events:paris:processing
+
+HGETALL paris:pari:pari-042

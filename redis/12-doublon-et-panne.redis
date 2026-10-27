@@ -1,0 +1,27 @@
+# =====================================================================
+# DEUX CAS D'ÉCHEC : événement reçu en double, et panne pendant le traitement
+# =====================================================================
+
+# Cas 1 : le routeur livre une 2e fois le même PariGagné au Classement
+RPUSH events:classement:ready '{"typeEvenement":"PariGagné","emetteur":"Paris","recepteur":["Portefeuille","Classement"],"agregatId":"pari-042","donneesModifiees":["statut","gain"],"nouvelleValeur":{"pariId":"pari-042","utilisateurId":"u-001","portefeuilleId":"pf-001","statut":"GAGNE","mise":10,"montant":16.5},"version":3,"dateEvenement":"2026-10-25T22:41:00+02:00"}'
+LMOVE events:classement:ready events:classement:processing LEFT RIGHT
+# le service NE REFAIT PAS le calcul, il acquitte seulement.
+SISMEMBER classement:evenements:traites PariGagné:pari-042:3
+LPOP events:classement:processing
+# Les statistiques n'ont pas bougé, nombreParis vaut toujours 1
+HGET classement:parieur:u-001 nombreParis
+
+# Cas 2 : le service plante après LMOVE
+RPUSH events:classement:ready '{"typeEvenement":"PariPerdu","emetteur":"Paris","recepteur":"Classement","agregatId":"pari-044","donneesModifiees":"statut","nouvelleValeur":{"pariId":"pari-044","utilisateurId":"u-002","matchId":"m-001","statut":"PERDU","mise":5},"version":3,"dateEvenement":"2026-10-25T22:41:00+02:00"}'
+LMOVE events:classement:ready events:classement:processing LEFT RIGHT
+LLEN events:classement:processing
+# Récupération : on remet l'événement bloqué en tête de "ready"
+LMOVE events:classement:processing events:classement:ready RIGHT LEFT
+LLEN events:classement:processing
+LLEN events:classement:ready
+# Au redémarrage il sera retraité 
+SISMEMBER classement:evenements:traites PariPerdu:pari-044:3
+
+# Nettoyage
+LPOP events:classement:ready
+LLEN events:classement:ready

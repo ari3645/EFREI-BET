@@ -1,0 +1,46 @@
+# =====================================================================
+# VÉRIFICATIONS (lecture seule) - à lancer après le script 10
+# =====================================================================
+
+# --- Les files d'événements doivent être vides (0 partout)
+LLEN events:published
+LLEN events:routeur:processing
+LLEN events:paris:ready
+LLEN events:paris:processing
+LLEN events:portefeuille:ready
+LLEN events:portefeuille:processing
+LLEN events:classement:ready
+LLEN events:classement:processing
+
+# --- Matchs : le match est TERMINE et n'est plus dans l'index des matchs à venir
+# (réponse vide : Redis supprime automatiquement un Sorted Set devenu vide)
+HGETALL matchs:match:m-001
+ZRANGE matchs:index:programmes 0 -1
+
+# --- Paris : la cote du pari est figée (1.65) alors que le réplica du match a la nouvelle cote (1.8)
+HMGET paris:pari:pari-042 statut cote gainPotentiel
+HMGET paris:replica:match:m-001 statut coteDomicile
+SMEMBERS paris:utilisateur:u-001:paris
+HGETALL paris:replica:portefeuille:pf-001
+
+# --- Portefeuille : 100 - 10 + 16.5 = 106.5, avec 3 mouvements
+HMGET portefeuille:portefeuille:pf-001 solde version
+LLEN portefeuille:portefeuille:pf-001:mouvements
+
+# --- Classement
+ZRANGE classement:benefice 0 -1 REV WITHSCORES
+
+# --- Types des clés (la commande dépend du type)
+TYPE matchs:match:m-001
+TYPE portefeuille:portefeuille:pf-001:mouvements
+TYPE portefeuille:portefeuille:pf-001:paris-debites
+TYPE classement:benefice
+TYPE portefeuille:email:albin@exemple.fr
+
+# --- Les agrégats n'expirent jamais : -1 = la clé existe sans date d'expiration
+TTL matchs:match:m-001
+TTL paris:pari:pari-042
+TTL classement:benefice
+
+# --- Toutes les clés du projet
+SCAN 0 COUNT 200

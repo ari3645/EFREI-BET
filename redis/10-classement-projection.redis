@@ -1,0 +1,53 @@
+# =====================================================================
+# SERVICE CLASSEMENT - projection : on transforme les événements en statistiques
+# Événements reçus : PariGagné (pari-042, u-001) et PariPerdu (pari-044, u-002)
+# =====================================================================
+
+# --- 1) PariGagné : u-001 a misé 10 et reçu 16.5 -> bénéfice +6.5
+LMOVE events:classement:ready events:classement:processing LEFT RIGHT
+SISMEMBER classement:evenements:traites PariGagné:pari-042:3
+# Ce pari a-t-il déjà été compté pour cet utilisateur ? (0 attendu)
+SISMEMBER classement:parieur:u-001:paris-traites pari-042
+MULTI
+SADD classement:evenements:traites PariGagné:pari-042:3
+SADD classement:parieur:u-001:paris-traites pari-042
+# Un Hash par parieur. HINCRBY crée les champs absents à 0 : pas d'initialisation à écrire.
+HSETNX classement:parieur:u-001 utilisateurId u-001
+HINCRBY classement:parieur:u-001 nombreParis 1
+HINCRBY classement:parieur:u-001 parisGagnes 1
+HINCRBY classement:parieur:u-001 parisPerdus 0
+HINCRBYFLOAT classement:parieur:u-001 totalMises 10
+HINCRBYFLOAT classement:parieur:u-001 totalGains 16.5
+# benefice = totalGains - totalMises : on ajoute 16.5 - 10 = 6.5
+HINCRBYFLOAT classement:parieur:u-001 benefice 6.5
+HINCRBY classement:parieur:u-001 version 1
+HSET classement:parieur:u-001 dateMiseAJour 2026-10-25T22:41:00+02:00
+# Index de classement : Sorted Set, score = bénéfice
+ZINCRBY classement:benefice 6.5 u-001
+EXEC
+LPOP events:classement:processing
+
+# --- 2) PariPerdu : u-002 a misé 5 et perdu -> bénéfice -5
+LMOVE events:classement:ready events:classement:processing LEFT RIGHT
+SISMEMBER classement:evenements:traites PariPerdu:pari-044:3
+SISMEMBER classement:parieur:u-002:paris-traites pari-044
+MULTI
+SADD classement:evenements:traites PariPerdu:pari-044:3
+SADD classement:parieur:u-002:paris-traites pari-044
+HSETNX classement:parieur:u-002 utilisateurId u-002
+HINCRBY classement:parieur:u-002 nombreParis 1
+HINCRBY classement:parieur:u-002 parisGagnes 0
+HINCRBY classement:parieur:u-002 parisPerdus 1
+HINCRBYFLOAT classement:parieur:u-002 totalMises 5
+HINCRBYFLOAT classement:parieur:u-002 totalGains 0
+HINCRBYFLOAT classement:parieur:u-002 benefice -5
+HINCRBY classement:parieur:u-002 version 1
+HSET classement:parieur:u-002 dateMiseAJour 2026-10-25T22:41:00+02:00
+ZINCRBY classement:benefice -5 u-002
+EXEC
+LPOP events:classement:processing
+
+# --- La requête du classement : top 10 par bénéfice décroissant (équivalent de requete_classement.json)
+ZRANGE classement:benefice 0 9 REV WITHSCORES
+HGETALL classement:parieur:u-001
+HGETALL classement:parieur:u-002

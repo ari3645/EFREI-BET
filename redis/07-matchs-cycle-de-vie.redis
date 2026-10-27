@@ -1,0 +1,31 @@
+# =====================================================================
+# SERVICE MATCHS - commandes ModifierCotes, DémarrerMatch, TerminerMatch
+# =====================================================================
+
+# --- ModifierCotes (précondition : statut = PROGRAMME)
+HGET matchs:match:m-001 statut
+MULTI
+HSET matchs:match:m-001 coteDomicile 1.8 coteNul 3.7 coteExterieur 4.6 dateMiseAJour 2026-10-20T09:30:00+02:00
+HINCRBY matchs:match:m-001 version 1
+RPUSH events:published '{"typeEvenement":"CotesModifiées","emetteur":"Matchs","recepteur":"Paris","agregatId":"m-001","donneesModifiees":"cotes","nouvelleValeur":{"cotes":{"domicile":1.8,"nul":3.7,"exterieur":4.6}},"version":2,"dateEvenement":"2026-10-20T09:30:00+02:00"}'
+EXEC
+
+# --- DémarrerMatch : le match sort de l'index des matchs à venir
+MULTI
+HSET matchs:match:m-001 statut EN_COURS dateMiseAJour 2026-10-25T20:45:00+02:00
+HINCRBY matchs:match:m-001 version 1
+ZREM matchs:index:programmes m-001
+RPUSH events:published '{"typeEvenement":"MatchDémarré","emetteur":"Matchs","recepteur":"Paris","agregatId":"m-001","donneesModifiees":"statut","nouvelleValeur":{"statut":"EN_COURS"},"version":3,"dateEvenement":"2026-10-25T20:45:00+02:00"}'
+EXEC
+
+# --- TerminerMatch (précondition : statut = EN_COURS), score 2-1
+HGET matchs:match:m-001 statut
+MULTI
+# Le résultat est maintenant renseigné ; issue = DOMICILE car 2 > 1
+HSET matchs:match:m-001 statut TERMINE scoreDomicile 2 scoreExterieur 1 issue DOMICILE dateMiseAJour 2026-10-25T22:40:00+02:00
+HINCRBY matchs:match:m-001 version 1
+RPUSH events:published '{"typeEvenement":"MatchTerminé","emetteur":"Matchs","recepteur":"Paris","agregatId":"m-001","donneesModifiees":["statut","resultat"],"nouvelleValeur":{"statut":"TERMINE","resultat":{"scoreDomicile":2,"scoreExterieur":1,"issue":"DOMICILE"}},"version":4,"dateEvenement":"2026-10-25T22:40:00+02:00"}'
+EXEC
+
+HGETALL matchs:match:m-001
+LLEN events:published

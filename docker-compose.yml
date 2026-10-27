@@ -1,0 +1,12 @@
+services:
+  redis:
+    image: redis:7.4
+    ports:
+      - "6380:6379"
+    command: redis-server --appendonly yes --maxmemory 512mb --maxmemory-policy noeviction
+    volumes:
+      - redis-data:/data          
+      - ./redis:/scripts:ro       
+
+volumes:
+  redis-data:

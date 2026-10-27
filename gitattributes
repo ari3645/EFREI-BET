@@ -1,0 +1,5 @@
+# Ces fichiers sont lus dans un conteneur Linux : ils doivent garder des fins de ligne LF,
+# même quand Git est configuré pour Windows (CRLF).
+*.sh    text eol=lf
+*.lua   text eol=lf
+*.redis text eol=lf

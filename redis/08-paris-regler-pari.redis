@@ -1,0 +1,66 @@
+# =====================================================================
+# ROUTEUR puis SERVICE PARIS - réplica du match + commande RéglerPari
+# Événements reçus : CotesModifiées, MatchDémarré, MatchTerminé
+# =====================================================================
+
+# Préparation de la démo : un 2e pari existe déjà (u-002 a misé 5 sur EXTERIEUR, pari ACCEPTE)
+MULTI
+HSET paris:pari:pari-044 pariId pari-044 utilisateurId u-002 portefeuilleId pf-002 matchId m-001 equipeDomicile PSG equipeExterieure OM selection EXTERIEUR mise 5 cote 5.2 gainPotentiel 26 statut ACCEPTE version 2 dateCreation 2026-10-09T10:00:00+02:00 dateMiseAJour 2026-10-09T10:00:01+02:00
+SADD paris:utilisateur:u-002:paris pari-044
+SADD paris:match:m-001:paris pari-044
+EXEC
+
+# Route les 3 événements du service Matchs
+FCALL router_evenement 2 events:published events:routeur:processing
+FCALL router_evenement 2 events:published events:routeur:processing
+FCALL router_evenement 2 events:published events:routeur:processing
+LLEN events:paris:ready
+
+# --- 1) CotesModifiées : seul le réplica change. Le pari-042 garde sa cote figée à 1.65.
+LMOVE events:paris:ready events:paris:processing LEFT RIGHT
+SISMEMBER paris:evenements:traites CotesModifiées:m-001:2
+MULTI
+SADD paris:evenements:traites CotesModifiées:m-001:2
+HSET paris:replica:match:m-001 coteDomicile 1.8 coteNul 3.7 coteExterieur 4.6 version 2
+EXEC
+LPOP events:paris:processing
+
+# --- 2) MatchDémarré : le réplica passe EN_COURS, donc plus aucun nouveau pari possible
+LMOVE events:paris:ready events:paris:processing LEFT RIGHT
+SISMEMBER paris:evenements:traites MatchDémarré:m-001:3
+MULTI
+SADD paris:evenements:traites MatchDémarré:m-001:3
+HSET paris:replica:match:m-001 statut EN_COURS version 3
+EXEC
+LPOP events:paris:processing
+
+# --- 3) MatchTerminé : on met à jour le réplica, puis on règle les paris du match
+LMOVE events:paris:ready events:paris:processing LEFT RIGHT
+SISMEMBER paris:evenements:traites MatchTerminé:m-001:4
+MULTI
+SADD paris:evenements:traites MatchTerminé:m-001:4
+HSET paris:replica:match:m-001 statut TERMINE scoreDomicile 2 scoreExterieur 1 issue DOMICILE version 4
+EXEC
+LPOP events:paris:processing
+
+# Quels paris sont à régler ? Le Set d'index du match nous les donne.
+SMEMBERS paris:match:m-001:paris
+HGET paris:replica:match:m-001 issue
+
+# --- RéglerPari pari-042 : statut ACCEPTE, sélection DOMICILE = issue DOMICILE -> GAGNE
+HMGET paris:pari:pari-042 statut selection
+MULTI
+HSET paris:pari:pari-042 statut GAGNE dateMiseAJour 2026-10-25T22:41:00+02:00
+HINCRBY paris:pari:pari-042 version 1
+RPUSH events:published '{"typeEvenement":"PariGagné","emetteur":"Paris","recepteur":["Portefeuille","Classement"],"agregatId":"pari-042","donneesModifiees":["statut","gain"],"nouvelleValeur":{"pariId":"pari-042","utilisateurId":"u-001","portefeuilleId":"pf-001","statut":"GAGNE","mise":10,"montant":16.5},"version":3,"dateEvenement":"2026-10-25T22:41:00+02:00"}'
+EXEC
+
+# --- RéglerPari pari-044 : statut ACCEPTE, sélection EXTERIEUR != issue DOMICILE -> PERDU
+HMGET paris:pari:pari-044 statut selection
+MULTI
+HSET paris:pari:pari-044 statut PERDU dateMiseAJour 2026-10-25T22:41:00+02:00
+HINCRBY paris:pari:pari-044 version 1
+RPUSH events:published '{"typeEvenement":"PariPerdu","emetteur":"Paris","recepteur":"Classement","agregatId":"pari-044","donneesModifiees":"statut","nouvelleValeur":{"pariId":"pari-044","utilisateurId":"u-002","matchId":"m-001","statut":"PERDU","mise":5},"version":3,"dateEvenement":"2026-10-25T22:41:00+02:00"}'
+EXEC
+
+HGETALL paris:pari:pari-042

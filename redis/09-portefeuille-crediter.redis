@@ -1,0 +1,42 @@
+# =====================================================================
+# ROUTEUR puis SERVICE PORTEFEUILLE - commande CréditerPortefeuille
+# Déclenchée par l'événement PariGagné (qui a aussi le Classement pour récepteur)
+# =====================================================================
+
+# 2 événements publiés : PariGagné (2 récepteurs) et PariPerdu (1 récepteur)
+FCALL router_evenement 2 events:published events:routeur:processing
+FCALL router_evenement 2 events:published events:routeur:processing
+# PariGagné a été copié chez Portefeuille ET chez Classement, PariPerdu seulement chez Classement
+LLEN events:portefeuille:ready
+LLEN events:classement:ready
+
+LMOVE events:portefeuille:ready events:portefeuille:processing LEFT RIGHT
+# Règles : événement jamais traité (0), pari débité auparavant (1), pas encore crédité (0)
+SISMEMBER portefeuille:evenements:traites PariGagné:pari-042:3
+SISMEMBER portefeuille:portefeuille:pf-001:paris-debites pari-042
+SISMEMBER portefeuille:portefeuille:pf-001:paris-credites pari-042
+
+MULTI
+SADD portefeuille:evenements:traites PariGagné:pari-042:3
+SADD portefeuille:portefeuille:pf-001:paris-credites pari-042
+HINCRBYFLOAT portefeuille:portefeuille:pf-001 solde 16.5
+HINCRBY portefeuille:portefeuille:pf-001 version 1
+HSET portefeuille:portefeuille:pf-001 dateMiseAJour 2026-10-25T22:41:01+02:00
+RPUSH portefeuille:portefeuille:pf-001:mouvements '{"mouvementId":"mv-003","type":"CREDIT","montant":16.5,"pariId":"pari-042","date":"2026-10-25T22:41:01+02:00"}'
+RPUSH events:published '{"typeEvenement":"SoldeModifié","emetteur":"Portefeuille","recepteur":"Paris","agregatId":"pf-001","donneesModifiees":"solde","nouvelleValeur":{"solde":106.5,"raison":"CREDIT","pariId":"pari-042"},"version":3,"dateEvenement":"2026-10-25T22:41:01+02:00"}'
+EXEC
+LPOP events:portefeuille:processing
+
+# --- Paris reçoit SoldeModifié (raison CREDIT) : il met à jour le réplica
+# mais ne confirme aucun pari (ConfirmerPari ne concerne que la raison DEBIT).
+FCALL router_evenement 2 events:published events:routeur:processing
+LMOVE events:paris:ready events:paris:processing LEFT RIGHT
+SISMEMBER paris:evenements:traites SoldeModifié:pf-001:3
+MULTI
+SADD paris:evenements:traites SoldeModifié:pf-001:3
+HSET paris:replica:portefeuille:pf-001 solde 106.5 version 3
+EXEC
+LPOP events:paris:processing
+
+HGETALL portefeuille:portefeuille:pf-001
+LRANGE portefeuille:portefeuille:pf-001:mouvements 0 -1

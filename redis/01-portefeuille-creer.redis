@@ -1,0 +1,19 @@
+# =====================================================================
+# SERVICE PORTEFEUILLE - commande CréerPortefeuille
+# nomUtilisateur = albin, email = albin@exemple.fr, soldeInitial = 100
+# =====================================================================
+
+# Règle : l'email ne doit pas déjà être utilisé.
+# SET ... NX n'écrit que si la clé n'existe pas : 'OK' = email libre, (nil) = déjà pris.
+SET portefeuille:email:albin@exemple.fr pf-001 NX
+
+# On écrit l'agrégat ET l'événement dans une seule transaction (MULTI / EXEC) :
+# soit tout est enregistré, soit rien.
+MULTI
+# Agrégat Portefeuille : un Hash (champs plats). Le solde initial est un premier mouvement RECHARGE.
+HSET portefeuille:portefeuille:pf-001 portefeuilleId pf-001 utilisateurId u-001 nomUtilisateur albin email albin@exemple.fr solde 100 devise EUR version 1 dateCreation 2026-10-08T09:00:00+02:00 dateMiseAJour 2026-10-08T09:00:00+02:00
+# Historique des mouvements : une List (ordre chronologique), un mouvement JSON par élément.
+RPUSH portefeuille:portefeuille:pf-001:mouvements '{"mouvementId":"mv-001","type":"RECHARGE","montant":100,"date":"2026-10-08T09:00:00+02:00"}'
+# Événement PortefeuilleCréé (Portefeuille -> Paris) : on l'ajoute à la liste de publication.
+RPUSH events:published '{"typeEvenement":"PortefeuilleCréé","emetteur":"Portefeuille","recepteur":"Paris","agregatId":"pf-001","donneesModifiees":"portefeuille (création complète du réplica)","nouvelleValeur":{"portefeuilleId":"pf-001","utilisateurId":"u-001","nomUtilisateur":"albin","solde":100},"version":1,"dateEvenement":"2026-10-08T09:00:00+02:00"}'
+EXEC
