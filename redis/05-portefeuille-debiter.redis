@@ -1,31 +1,23 @@
-# =====================================================================
-# ROUTEUR puis SERVICE PORTEFEUILLE - commande DébiterPortefeuille
-# Déclenchée par l'événement PariPlacé
-# =====================================================================
+# 05 · Routeur puis Portefeuille · DébiterPortefeuille (sur PariPlacé)
 
 FCALL router_evenement 2 events:published events:routeur:processing
 LLEN events:portefeuille:ready
 
 LMOVE events:portefeuille:ready events:portefeuille:processing LEFT RIGHT
 
-# Règles de la commande, vérifiées avant d'écrire :
-# 1) événement jamais traité ? (0 attendu)
+# Attendu : 0 (événement jamais traité), 0 (pari jamais débité), 100 (solde suffisant)
 SISMEMBER portefeuille:evenements:traites PariPlacé:pari-042:1
-# 2) pari jamais débité ? (0 attendu)
 SISMEMBER portefeuille:portefeuille:pf-001:paris-debites pari-042
-# 3) solde suffisant ? (100 >= 10)
 HGET portefeuille:portefeuille:pf-001 solde
 
-# Toutes les écritures dans une même transaction :
+# Idempotence et outbox dans la même transaction : débit, marquage et événement sont indissociables
 MULTI
 SADD portefeuille:evenements:traites PariPlacé:pari-042:1
 SADD portefeuille:portefeuille:pf-001:paris-debites pari-042
-# HINCRBYFLOAT modifie le solde de façon atomique (même principe qu'INCR)
 HINCRBYFLOAT portefeuille:portefeuille:pf-001 solde -10
 HINCRBY portefeuille:portefeuille:pf-001 version 1
 HSET portefeuille:portefeuille:pf-001 dateMiseAJour 2026-10-08T12:00:01+02:00
 RPUSH portefeuille:portefeuille:pf-001:mouvements '{"mouvementId":"mv-002","type":"DEBIT","montant":10,"pariId":"pari-042","date":"2026-10-08T12:00:01+02:00"}'
-# Événement SoldeModifié (Portefeuille -> Paris)
 RPUSH events:published '{"typeEvenement":"SoldeModifié","emetteur":"Portefeuille","recepteur":"Paris","agregatId":"pf-001","donneesModifiees":"solde","nouvelleValeur":{"solde":90,"raison":"DEBIT","pariId":"pari-042"},"version":2,"dateEvenement":"2026-10-08T12:00:01+02:00"}'
 EXEC
 LPOP events:portefeuille:processing

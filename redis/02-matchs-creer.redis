@@ -1,14 +1,9 @@
-# =====================================================================
-# SERVICE MATCHS - commande CréerMatch
-# PSG - OM, Ligue 1, cotes 1.65 / 3.9 / 5.2
-# =====================================================================
+# 02 · Matchs · CréerMatch (PSG - OM, cotes 1.65 / 3.9 / 5.2)
 
 MULTI
-# Agrégat Match : un Hash. Les cotes imbriquées sont mises à plat (coteDomicile...).
-# Les champs du résultat (scores, issue) n'existent pas encore : leur absence signifie "null".
+# Pas de champs de résultat : leur absence dans le Hash vaut null
 HSET matchs:match:m-001 matchId m-001 equipeDomicile PSG equipeExterieure OM competition "Ligue 1" heureDebut 2026-10-25T20:45:00+02:00 statut PROGRAMME coteDomicile 1.65 coteNul 3.9 coteExterieur 5.2 version 1 dateCreation 2026-10-08T11:00:00+02:00 dateMiseAJour 2026-10-08T11:00:00+02:00
-# Index "matchs à venir" : Sorted Set, score = heure de début (timestamp Unix).
+# Score = heure de début (timestamp) : les matchs à venir sont lus déjà triés
 ZADD matchs:index:programmes 1792953900 m-001
-# Événement MatchCréé (Matchs -> Paris)
 RPUSH events:published '{"typeEvenement":"MatchCréé","emetteur":"Matchs","recepteur":"Paris","agregatId":"m-001","donneesModifiees":"match (création complète du réplica)","nouvelleValeur":{"matchId":"m-001","equipeDomicile":"PSG","equipeExterieure":"OM","heureDebut":"2026-10-25T20:45:00+02:00","statut":"PROGRAMME","cotes":{"domicile":1.65,"nul":3.9,"exterieur":5.2}},"version":1,"dateEvenement":"2026-10-08T11:00:00+02:00"}'
 EXEC

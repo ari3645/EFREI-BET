@@ -1,17 +1,13 @@
-# =====================================================================
-# ROUTEUR puis SERVICE PORTEFEUILLE - commande CréditerPortefeuille
-# Déclenchée par l'événement PariGagné (qui a aussi le Classement pour récepteur)
-# =====================================================================
+# 09 · Routeur puis Portefeuille · CréditerPortefeuille (sur PariGagné)
 
-# 2 événements publiés : PariGagné (2 récepteurs) et PariPerdu (1 récepteur)
 FCALL router_evenement 2 events:published events:routeur:processing
 FCALL router_evenement 2 events:published events:routeur:processing
-# PariGagné a été copié chez Portefeuille ET chez Classement, PariPerdu seulement chez Classement
+# Attendu : 1 et 2. PariGagné est copié dans les deux files, chaque service a sa propre copie
 LLEN events:portefeuille:ready
 LLEN events:classement:ready
 
 LMOVE events:portefeuille:ready events:portefeuille:processing LEFT RIGHT
-# Règles : événement jamais traité (0), pari débité auparavant (1), pas encore crédité (0)
+# Attendu : 0 (jamais traité), 1 (bien débité), 0 (jamais crédité) : pas de double crédit possible
 SISMEMBER portefeuille:evenements:traites PariGagné:pari-042:3
 SISMEMBER portefeuille:portefeuille:pf-001:paris-debites pari-042
 SISMEMBER portefeuille:portefeuille:pf-001:paris-credites pari-042
@@ -27,8 +23,7 @@ RPUSH events:published '{"typeEvenement":"SoldeModifié","emetteur":"Portefeuill
 EXEC
 LPOP events:portefeuille:processing
 
-# --- Paris reçoit SoldeModifié (raison CREDIT) : il met à jour le réplica
-# mais ne confirme aucun pari (ConfirmerPari ne concerne que la raison DEBIT).
+# Raison CREDIT : Paris met à jour son réplica mais ne confirme aucun pari
 FCALL router_evenement 2 events:published events:routeur:processing
 LMOVE events:paris:ready events:paris:processing LEFT RIGHT
 SISMEMBER paris:evenements:traites SoldeModifié:pf-001:3

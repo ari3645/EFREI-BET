@@ -1,25 +1,16 @@
-# =====================================================================
-# SERVICE PARIS - commande PlacerPari
-# utilisateur u-001, match m-001, sélection DOMICILE, mise 10
-# =====================================================================
+# 04 · Paris · PlacerPari (u-001 mise 10 sur DOMICILE)
 
-# Préconditions, vérifiées sur les RÉPLICAS (Paris n'appelle aucun autre service) :
-# le portefeuille de l'utilisateur
+# Toutes les vérifications se font sur les réplicas : Paris n'appelle aucun autre service
 GET paris:replica:portefeuille-de:u-001
-# le match est-il encore PROGRAMME ?
 HGET paris:replica:match:m-001 statut
-# la cote à figer dans le pari
 HGET paris:replica:match:m-001 coteDomicile
-# le solde couvre-t-il la mise (indicatif, Portefeuille reste décideur) ?
+# Solde indicatif : c'est Portefeuille qui accepte ou refuse le débit
 HGET paris:replica:portefeuille:pf-001 solde
 
 MULTI
-# Agrégat Pari : un Hash. La cote est copiée dans le pari (elle ne changera plus).
-# gainPotentiel = mise x cote = 10 x 1.65 = 16.5
+# La cote est figée dans le pari : une future CotesModifiées ne le change pas (gain = 10 x 1.65)
 HSET paris:pari:pari-042 pariId pari-042 utilisateurId u-001 portefeuilleId pf-001 matchId m-001 equipeDomicile PSG equipeExterieure OM selection DOMICILE mise 10 cote 1.65 gainPotentiel 16.5 statut EN_ATTENTE version 1 dateCreation 2026-10-08T12:00:00+02:00 dateMiseAJour 2026-10-08T12:00:00+02:00
-# Index "paris d'un utilisateur" et "paris d'un match" : des Sets d'identifiants
 SADD paris:utilisateur:u-001:paris pari-042
 SADD paris:match:m-001:paris pari-042
-# Événement PariPlacé (Paris -> Portefeuille)
 RPUSH events:published '{"typeEvenement":"PariPlacé","emetteur":"Paris","recepteur":"Portefeuille","agregatId":"pari-042","donneesModifiees":"pari (création du réplica du pari)","nouvelleValeur":{"pariId":"pari-042","portefeuilleId":"pf-001","montant":10},"version":1,"dateEvenement":"2026-10-08T12:00:00+02:00"}'
 EXEC
