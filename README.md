@@ -37,7 +37,7 @@ Application  de paris sportifs, construite comme un ensemble de services indépe
 - `agregats_*.json` : les agrégats de chaque service, y compris les réplicas du service Paris.
 - `evenement_*.json` : un fichier par événement échangé entre services.
 
-## Étape 7 : stockage dans Redis
+## Stockage dans Redis
 
 Les agrégats de chaque service et les événements qu'ils échangent sont stockés dans Redis, uniquement avec des commandes `redis-cli`, sans code applicatif. Les agrégats sont des Hash. Les événements circulent dans des listes : chaque service publie les siens, un routeur les copie dans la file de chaque service récepteur, et chaque service les traite à son rythme, sans jamais appeler les autres.
 
@@ -56,7 +56,6 @@ Les scripts suivants, de `02` à `12`, se lancent de la même façon, dans l'ord
 ## Équipe
 
 - Christophe CUI
-- Serenic MOHANRAJU
 - Albin RIVIERE
 - Nabil SAIED
 - Arthus MEURET
