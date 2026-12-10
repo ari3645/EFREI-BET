@@ -1,0 +1,15 @@
+{
+  "typeEvenement": "PariPlacé",
+  "description": "Demande au Portefeuille de débiter la mise du pari.",
+  "emetteur": "Paris",
+  "recepteur": "Portefeuille",
+  "agregatId": "pari-042",
+  "donneesModifiees": "pari (création du pari)",
+  "nouvelleValeur": {
+    "pariId": "pari-042",
+    "portefeuilleId": "pf-001",
+    "montant": 10
+  },
+  "version": 1,
+  "dateEvenement": "2026-10-08T12:00:00+02:00"
+}

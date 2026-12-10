@@ -7,46 +7,52 @@
       "racine": "Match",
       "identifiant": "matchId",
       "attributs": {
-        "matchId": "string (identifiant unique)",
+        "matchId": "string",
         "equipeDomicile": "string",
         "equipeExterieure": "string",
         "competition": "string",
         "heureDebut": "datetime ISO 8601",
-        "statut": "PROGRAMME | TERMINE",
+        "statut": "string (PROGRAMME | EN_COURS | TERMINE | ANNULE)",
         "cotes": {
-          "domicile": "number > 1",
-          "nul": "number > 1",
-          "exterieur": "number > 1"
+          "domicile": "number",
+          "nul": "number",
+          "exterieur": "number"
         },
         "resultat": {
           "scoreDomicile": "integer | null",
           "scoreExterieur": "integer | null",
-          "issue": "DOMICILE | NUL | EXTERIEUR | null"
+          "issue": "string (DOMICILE | NUL | EXTERIEUR) | null"
         },
+        "motifAnnulation": "string | null",
         "version": "integer (incrémenté à chaque modification)",
-        "dateCreation": "datetime",
-        "dateMiseAJour": "datetime"
+        "dateCreation": "datetime ISO 8601",
+        "dateMiseAJour": "datetime ISO 8601"
       },
       "invariants": [
         "equipeDomicile est différente de equipeExterieure",
-        "les trois cotes sont strictement supérieures à 1",
-        "les cotes ne sont modifiables que tant que statut = PROGRAMME",
-        "le résultat (scores et issue) est null tant que statut = PROGRAMME, et renseigné quand statut = TERMINE",
-        "issue est calculée à partir des scores : DOMICILE si scoreDomicile > scoreExterieur, EXTERIEUR si inférieur, NUL si égal",
-        "un match TERMINE n'est plus modifiable"
+        "Les trois cotes sont strictement supérieures à 1",
+        "Les cotes ne sont modifiables que tant que le statut est PROGRAMME",
+        "Le statut évolue uniquement de PROGRAMME vers EN_COURS puis TERMINE, ou de PROGRAMME ou EN_COURS vers ANNULE",
+        "Le résultat est null tant que le match n'est pas TERMINE, et renseigné quand il l'est",
+        "L'issue est calculée à partir des scores : DOMICILE si scoreDomicile > scoreExterieur, EXTERIEUR si inférieur, NUL si égal",
+        "motifAnnulation est renseigné uniquement quand le statut est ANNULE",
+        "Un match TERMINE ou ANNULE n'est plus modifiable"
       ],
       "commandes": [
         "CréerMatch",
         "ModifierCotes",
-        "TerminerMatch"
+        "DémarrerMatch",
+        "TerminerMatch",
+        "AnnulerMatch"
       ],
       "evenementsEmis": [
         "MatchCréé",
         "CotesModifiées",
-        "MatchTerminé"
+        "MatchDémarré",
+        "MatchTerminé",
+        "MatchAnnulé"
       ],
-      "exemple_document_mongodb": {
-        "_id": "m-001",
+      "exemple": {
         "matchId": "m-001",
         "equipeDomicile": "PSG",
         "equipeExterieure": "OM",
@@ -55,7 +61,8 @@
         "statut": "TERMINE",
         "cotes": { "domicile": 1.8, "nul": 3.7, "exterieur": 4.6 },
         "resultat": { "scoreDomicile": 2, "scoreExterieur": 1, "issue": "DOMICILE" },
-        "version": 3,
+        "motifAnnulation": null,
+        "version": 4,
         "dateCreation": "2026-10-08T11:00:00+02:00",
         "dateMiseAJour": "2026-10-25T22:40:00+02:00"
       }

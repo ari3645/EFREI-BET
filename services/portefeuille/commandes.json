@@ -11,7 +11,17 @@
         "email": "string",
         "soldeInitial": "number"
       },
-      "resultat": "Portefeuille créé"
+      "regles": [
+        "L'email ne doit pas déjà être utilisé",
+        "Le solde initial doit être positif ou nul"
+      ],
+      "resultat": "Portefeuille créé",
+      "evenementEmis": "PortefeuilleCréé",
+      "exemple": {
+        "nomUtilisateur": "albin",
+        "email": "albin@exemple.fr",
+        "soldeInitial": 100
+      }
     },
     {
       "nom": "DébiterPortefeuille",
@@ -24,9 +34,16 @@
       },
       "regles": [
         "Le montant doit être strictement positif",
-        "Le solde doit être suffisant, sinon la commande est refusée"
+        "Le solde doit être suffisant, sinon la commande est refusée",
+        "Un même pari ne peut être débité qu'une seule fois"
       ],
-      "resultat": "Solde diminué du montant"
+      "resultat": "Solde diminué du montant",
+      "evenementEmis": "SoldeModifié (raison = DEBIT) ou DébitRefusé",
+      "exemple": {
+        "portefeuilleId": "pf-001",
+        "pariId": "pari-042",
+        "montant": 10
+      }
     },
     {
       "nom": "CréditerPortefeuille",
@@ -41,7 +58,35 @@
         "Le montant doit être strictement positif",
         "Un même pari ne peut être crédité qu'une seule fois"
       ],
-      "resultat": "Solde augmenté du montant"
+      "resultat": "Solde augmenté du montant",
+      "evenementEmis": "SoldeModifié (raison = CREDIT)",
+      "exemple": {
+        "portefeuilleId": "pf-001",
+        "pariId": "pari-042",
+        "montant": 16.5
+      }
+    },
+    {
+      "nom": "RembourserPari",
+      "description": "Rend la mise à l'utilisateur lorsqu'un pari est remboursé (match annulé)",
+      "declencheur": "Événement PariRemboursé (service Paris)",
+      "donnees": {
+        "portefeuilleId": "string",
+        "pariId": "string",
+        "montant": "number"
+      },
+      "regles": [
+        "Le montant doit être strictement positif",
+        "Le pari doit avoir été débité",
+        "Un même pari ne peut être remboursé qu'une seule fois"
+      ],
+      "resultat": "Solde augmenté du montant de la mise",
+      "evenementEmis": "SoldeModifié (raison = REMBOURSEMENT)",
+      "exemple": {
+        "portefeuilleId": "pf-001",
+        "pariId": "pari-060",
+        "montant": 15
+      }
     },
     {
       "nom": "RechargerPortefeuille",
@@ -54,7 +99,12 @@
       "regles": [
         "Le montant doit être strictement positif"
       ],
-      "resultat": "Solde augmenté du montant"
+      "resultat": "Solde augmenté du montant",
+      "evenementEmis": "SoldeModifié (raison = RECHARGE)",
+      "exemple": {
+        "portefeuilleId": "pf-001",
+        "montant": 50
+      }
     }
   ]
 }

@@ -16,11 +16,12 @@
         "solde": "number",
         "devise": "string",
         "statut": "string (ACTIF | SUSPENDU)",
+        "version": "integer (incrémenté à chaque modification)",
         "dateCreation": "date",
         "mouvements": [
           {
             "mouvementId": "string",
-            "type": "string (DEBIT | CREDIT | RECHARGE)",
+            "type": "string (DEBIT | CREDIT | REMBOURSEMENT | RECHARGE)",
             "montant": "number",
             "pariId": "string (absent pour une recharge)",
             "date": "date"
@@ -30,14 +31,21 @@
       "invariants": [
         "Le solde ne peut jamais être négatif",
         "Le montant d'un mouvement est strictement positif",
-        "Un même pariId ne peut apparaître qu'une seule fois par type de mouvement (pas de double débit ni de double crédit)",
-        "Le solde est égal à la somme des recharges et crédits moins la somme des débits"
+        "Un même pariId ne peut apparaître qu'une seule fois par type de mouvement (pas de double débit, de double crédit ni de double remboursement)",
+        "Un pari ne peut être remboursé que s'il a été débité",
+        "Le solde est égal à la somme des recharges, crédits et remboursements moins la somme des débits"
       ],
       "commandes": [
         "CréerPortefeuille",
         "DébiterPortefeuille",
         "CréditerPortefeuille",
+        "RembourserPari",
         "RechargerPortefeuille"
+      ],
+      "evenementsEmis": [
+        "PortefeuilleCréé",
+        "SoldeModifié",
+        "DébitRefusé"
       ],
       "exemple": {
         "portefeuilleId": "pf-001",
@@ -49,16 +57,17 @@
         "solde": 90,
         "devise": "EUR",
         "statut": "ACTIF",
+        "version": 2,
         "dateCreation": "2026-10-08",
         "mouvements": [
           {
-            "mouvementId": "m-001",
+            "mouvementId": "mv-001",
             "type": "RECHARGE",
             "montant": 100,
             "date": "2026-10-08"
           },
           {
-            "mouvementId": "m-002",
+            "mouvementId": "mv-002",
             "type": "DEBIT",
             "montant": 10,
             "pariId": "pari-042",

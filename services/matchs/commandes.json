@@ -1,72 +1,117 @@
 {
   "service": "Matchs",
-  "description": "Service propriétaire des matchs, des cotes et des résultats.",
-  "commands": [
+  "description": "Service propriétaire des matchs, des cotes et des résultats",
+  "commandes": [
     {
-      "name": "CreateMatch",
-      "description": "Crée un nouveau match avec ses cotes initiales.",
-      "input": {
-        "homeTeam": "string",
-        "awayTeam": "string",
+      "nom": "CréerMatch",
+      "description": "Crée un nouveau match avec ses cotes initiales",
+      "declencheur": "Demande d'un administrateur",
+      "donnees": {
+        "equipeDomicile": "string",
+        "equipeExterieure": "string",
         "competition": "string",
-        "startTime": "datetime ISO 8601",
-        "odds": {
-          "home": "number > 1",
-          "draw": "number > 1",
-          "away": "number > 1"
+        "heureDebut": "datetime ISO 8601",
+        "cotes": {
+          "domicile": "number",
+          "nul": "number",
+          "exterieur": "number"
         }
       },
-      "preconditions": [
-        "homeTeam différent de awayTeam",
-        "startTime dans le futur"
+      "regles": [
+        "equipeDomicile doit être différente de equipeExterieure",
+        "heureDebut doit être dans le futur",
+        "Les trois cotes doivent être strictement supérieures à 1"
       ],
-      "emits": "MatchCreated",
-      "example": {
-        "homeTeam": "PSG",
-        "awayTeam": "OM",
+      "resultat": "Match créé avec le statut PROGRAMME",
+      "evenementEmis": "MatchCréé",
+      "exemple": {
+        "equipeDomicile": "PSG",
+        "equipeExterieure": "OM",
         "competition": "Ligue 1",
-        "startTime": "2026-10-25T20:45:00+02:00",
-        "odds": { "home": 1.65, "draw": 3.90, "away": 5.20 }
+        "heureDebut": "2026-10-25T20:45:00+02:00",
+        "cotes": { "domicile": 1.65, "nul": 3.9, "exterieur": 5.2 }
       }
     },
     {
-      "name": "UpdateOdds",
-      "description": "Met à jour les cotes d'un match qui n'a pas encore commencé.",
-      "input": {
+      "nom": "ModifierCotes",
+      "description": "Met à jour les cotes d'un match qui n'a pas encore commencé",
+      "declencheur": "Demande d'un administrateur",
+      "donnees": {
         "matchId": "string",
-        "odds": {
-          "home": "number > 1",
-          "draw": "number > 1",
-          "away": "number > 1"
+        "cotes": {
+          "domicile": "number",
+          "nul": "number",
+          "exterieur": "number"
         }
       },
-      "preconditions": [
-        "le match existe",
-        "status = SCHEDULED"
+      "regles": [
+        "Le match doit exister",
+        "Le statut du match doit être PROGRAMME",
+        "Les trois cotes doivent être strictement supérieures à 1"
       ],
-      "emits": "OddsUpdated",
-      "example": {
+      "resultat": "Cotes du match remplacées",
+      "evenementEmis": "CotesModifiées",
+      "exemple": {
         "matchId": "m-001",
-        "odds": { "home": 1.80, "draw": 3.70, "away": 4.60 }
+        "cotes": { "domicile": 1.8, "nul": 3.7, "exterieur": 4.6 }
       }
     },
     {
-      "name": "FinishMatch",
-      "description": "Enregistre le résultat final et clôture le match.",
-      "input": {
-        "matchId": "string",
-        "homeScore": "integer >= 0",
-        "awayScore": "integer >= 0"
+      "nom": "DémarrerMatch",
+      "description": "Passe le match en cours et ferme la prise de paris",
+      "declencheur": "Demande d'un administrateur",
+      "donnees": {
+        "matchId": "string"
       },
-      "preconditions": [
-        "le match existe",
-        "status différent de FINISHED"
+      "regles": [
+        "Le match doit exister",
+        "Le statut du match doit être PROGRAMME"
       ],
-      "emits": "MatchFinished",
-      "example": {
+      "resultat": "Match passé au statut EN_COURS",
+      "evenementEmis": "MatchDémarré",
+      "exemple": {
+        "matchId": "m-001"
+      }
+    },
+    {
+      "nom": "TerminerMatch",
+      "description": "Enregistre le résultat final et clôture le match",
+      "declencheur": "Demande d'un administrateur",
+      "donnees": {
+        "matchId": "string",
+        "scoreDomicile": "integer",
+        "scoreExterieur": "integer"
+      },
+      "regles": [
+        "Le match doit exister",
+        "Le statut du match doit être EN_COURS",
+        "Les scores doivent être positifs ou nuls"
+      ],
+      "resultat": "Match passé au statut TERMINE avec son résultat",
+      "evenementEmis": "MatchTerminé",
+      "exemple": {
         "matchId": "m-001",
-        "homeScore": 2,
-        "awayScore": 1
+        "scoreDomicile": 2,
+        "scoreExterieur": 1
+      }
+    },
+    {
+      "nom": "AnnulerMatch",
+      "description": "Annule un match (annulation ou report) : les paris concernés doivent être remboursés",
+      "declencheur": "Demande d'un administrateur",
+      "donnees": {
+        "matchId": "string",
+        "motif": "string"
+      },
+      "regles": [
+        "Le match doit exister",
+        "Le statut du match doit être PROGRAMME ou EN_COURS"
+      ],
+      "resultat": "Match passé au statut ANNULE",
+      "evenementEmis": "MatchAnnulé",
+      "exemple": {
+        "matchId": "m-002",
+        "motif": "Terrain impraticable"
       }
     }
   ]

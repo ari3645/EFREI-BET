@@ -1,13 +1,143 @@
 {
-  "betId": "BET-1",
-  "userId": "u-042",
-  "match": {
-    "matchId": "m-001",
-    "homeTeam": "PSG",
-    "awayTeam": "OM",
-    "cote": 1.80
-  },
-  "selection": "HOME",
-  "mise": 20,
-  "status": "PENDING"
+  "service": "Paris",
+  "agregats": [
+    {
+      "nom": "Pari",
+      "description": "Pari placé par un utilisateur sur l'issue d'un match. Le service Paris en est le seul propriétaire.",
+      "racine": "Pari",
+      "identifiant": "pariId",
+      "attributs": {
+        "pariId": "string",
+        "utilisateurId": "string",
+        "portefeuilleId": "string",
+        "matchId": "string",
+        "equipeDomicile": "string",
+        "equipeExterieure": "string",
+        "selection": "string (DOMICILE | NUL | EXTERIEUR)",
+        "mise": "number",
+        "cote": "number (cote figée au moment du pari)",
+        "gainPotentiel": "number (mise x cote)",
+        "statut": "string (EN_ATTENTE | ACCEPTE | REFUSE | GAGNE | PERDU | REMBOURSE)",
+        "motif": "string | null",
+        "version": "integer (incrémenté à chaque modification)",
+        "dateCreation": "datetime ISO 8601",
+        "dateMiseAJour": "datetime ISO 8601"
+      },
+      "invariants": [
+        "La mise est strictement positive",
+        "La cote est figée à la création du pari et ne change plus",
+        "gainPotentiel est égal à mise x cote",
+        "Un pari ne peut être placé que sur un match PROGRAMME",
+        "Le statut évolue uniquement de EN_ATTENTE vers ACCEPTE ou REFUSE, puis de ACCEPTE vers GAGNE, PERDU ou REMBOURSE",
+        "Un pari REFUSE, GAGNE, PERDU ou REMBOURSE n'est plus modifiable"
+      ],
+      "commandes": [
+        "PlacerPari",
+        "ConfirmerPari",
+        "RefuserPari",
+        "RéglerPari",
+        "AnnulerPari"
+      ],
+      "evenementsEmis": [
+        "PariPlacé",
+        "PariGagné",
+        "PariPerdu",
+        "PariRemboursé"
+      ],
+      "exemple": {
+        "pariId": "pari-042",
+        "utilisateurId": "u-001",
+        "portefeuilleId": "pf-001",
+        "matchId": "m-001",
+        "equipeDomicile": "PSG",
+        "equipeExterieure": "OM",
+        "selection": "DOMICILE",
+        "mise": 10,
+        "cote": 1.65,
+        "gainPotentiel": 16.5,
+        "statut": "GAGNE",
+        "motif": null,
+        "version": 3,
+        "dateCreation": "2026-10-08T12:00:00+02:00",
+        "dateMiseAJour": "2026-10-25T22:41:00+02:00"
+      }
+    },
+    {
+      "nom": "MatchReplica",
+      "description": "Copie locale de la partie de l'agrégat Match utile au service Paris. Elle permet de valider un pari et de le régler sans appeler le service Matchs.",
+      "racine": "MatchReplica",
+      "identifiant": "matchId",
+      "serviceSource": "Matchs",
+      "agregatSource": "Match",
+      "attributs": {
+        "matchId": "string",
+        "equipeDomicile": "string",
+        "equipeExterieure": "string",
+        "heureDebut": "datetime ISO 8601",
+        "statut": "string (PROGRAMME | EN_COURS | TERMINE | ANNULE)",
+        "cotes": {
+          "domicile": "number",
+          "nul": "number",
+          "exterieur": "number"
+        },
+        "resultat": {
+          "scoreDomicile": "integer | null",
+          "scoreExterieur": "integer | null",
+          "issue": "string (DOMICILE | NUL | EXTERIEUR) | null"
+        },
+        "version": "integer (version du dernier événement appliqué)"
+      },
+      "invariants": [
+        "Le réplica n'est modifié que par les événements du service Matchs",
+        "Un événement dont la version est inférieure ou égale à celle du réplica est ignoré"
+      ],
+      "creeePar": "MatchCréé",
+      "miseAJourPar": {
+        "CotesModifiées": "cotes",
+        "MatchDémarré": "statut",
+        "MatchTerminé": "statut, resultat",
+        "MatchAnnulé": "statut"
+      },
+      "exemple": {
+        "matchId": "m-001",
+        "equipeDomicile": "PSG",
+        "equipeExterieure": "OM",
+        "heureDebut": "2026-10-25T20:45:00+02:00",
+        "statut": "PROGRAMME",
+        "cotes": { "domicile": 1.8, "nul": 3.7, "exterieur": 4.6 },
+        "resultat": { "scoreDomicile": null, "scoreExterieur": null, "issue": null },
+        "version": 2
+      }
+    },
+    {
+      "nom": "PortefeuilleReplica",
+      "description": "Copie locale de la partie de l'agrégat Portefeuille utile au service Paris. Elle permet de vérifier qu'un utilisateur a un portefeuille et un solde suffisant sans appeler le service Portefeuille.",
+      "racine": "PortefeuilleReplica",
+      "identifiant": "portefeuilleId",
+      "serviceSource": "Portefeuille",
+      "agregatSource": "Portefeuille",
+      "attributs": {
+        "portefeuilleId": "string",
+        "utilisateurId": "string",
+        "nomUtilisateur": "string",
+        "solde": "number (indicatif, le service Portefeuille reste décideur du débit)",
+        "version": "integer (version du dernier événement appliqué)"
+      },
+      "invariants": [
+        "Le réplica n'est modifié que par les événements du service Portefeuille",
+        "Un événement dont la version est inférieure ou égale à celle du réplica est ignoré"
+      ],
+      "creeePar": "PortefeuilleCréé",
+      "miseAJourPar": {
+        "SoldeModifié": "solde"
+      },
+      "exemple": {
+        "portefeuilleId": "pf-001",
+        "utilisateurId": "u-001",
+        "nomUtilisateur": "albin",
+        "solde": 90,
+        "version": 2
+      }
+    }
+  ]
 }

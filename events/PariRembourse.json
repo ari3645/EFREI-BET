@@ -1,0 +1,17 @@
+{
+  "typeEvenement": "PariRemboursé",
+  "description": "Informe le Portefeuille qu'un pari est remboursé suite à l'annulation de son match : la mise doit être rendue.",
+  "emetteur": "Paris",
+  "recepteur": "Portefeuille",
+  "agregatId": "pari-060",
+  "donneesModifiees": "statut",
+  "nouvelleValeur": {
+    "pariId": "pari-060",
+    "utilisateurId": "u-001",
+    "portefeuilleId": "pf-001",
+    "statut": "REMBOURSE",
+    "montant": 15
+  },
+  "version": 3,
+  "dateEvenement": "2026-10-22T14:00:01+02:00"
+}

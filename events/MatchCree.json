@@ -1,18 +1,18 @@
 {
-  "eventType": "MatchCreated",
+  "typeEvenement": "MatchCréé",
   "description": "Crée le réplica du match dans le service Paris.",
-  "emitter": "Matchs",
-  "receiver": "Paris",
-  "aggregateId": "m-001",
-  "modifiedData": "match (création complète du réplica)",
-  "newValue": {
+  "emetteur": "Matchs",
+  "recepteur": "Paris",
+  "agregatId": "m-001",
+  "donneesModifiees": "match (création complète du réplica)",
+  "nouvelleValeur": {
     "matchId": "m-001",
-    "homeTeam": "PSG",
-    "awayTeam": "OM",
-    "startTime": "2026-10-25T20:45:00+02:00",
-    "status": "SCHEDULED",
-    "odds": { "home": 1.65, "draw": 3.90, "away": 5.20 }
+    "equipeDomicile": "PSG",
+    "equipeExterieure": "OM",
+    "heureDebut": "2026-10-25T20:45:00+02:00",
+    "statut": "PROGRAMME",
+    "cotes": { "domicile": 1.65, "nul": 3.9, "exterieur": 5.2 }
   },
   "version": 1,
-  "occurredAt": "2026-10-08T11:00:00+02:00"
+  "dateEvenement": "2026-10-08T11:00:00+02:00"
 }

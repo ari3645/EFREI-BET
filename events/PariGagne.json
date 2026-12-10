@@ -1,14 +1,16 @@
 {
   "typeEvenement": "PariGagné",
-  "description": "Informe le Portefeuille qu'un pari est gagné : déclenche le crédit des gains.",
+  "description": "Informe le Portefeuille qu'un pari est gagné, ce qui déclenche le crédit des gains, et le Classement, qui met à jour les statistiques du parieur.",
   "emetteur": "Paris",
-  "recepteur": "Portefeuille",
+  "recepteur": ["Portefeuille", "Classement"],
   "agregatId": "pari-042",
   "donneesModifiees": ["statut", "gain"],
   "nouvelleValeur": {
     "pariId": "pari-042",
+    "utilisateurId": "u-001",
     "portefeuilleId": "pf-001",
     "statut": "GAGNE",
+    "mise": 10,
     "montant": 16.5
   },
   "version": 3,

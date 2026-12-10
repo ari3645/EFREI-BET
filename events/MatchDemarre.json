@@ -1,0 +1,13 @@
+{
+  "typeEvenement": "MatchDémarré",
+  "description": "Met à jour le statut du réplica dans le service Paris : la prise de paris sur ce match est fermée.",
+  "emetteur": "Matchs",
+  "recepteur": "Paris",
+  "agregatId": "m-001",
+  "donneesModifiees": "statut",
+  "nouvelleValeur": {
+    "statut": "EN_COURS"
+  },
+  "version": 3,
+  "dateEvenement": "2026-10-25T20:45:00+02:00"
+}

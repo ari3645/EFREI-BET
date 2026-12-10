@@ -1,8 +1,108 @@
 {
-  "placerPari": {
-    "userId": "u-042",
-    "matchId": "m-001",
-    "selection": "HOME",
-    "mise": 20
-  }
+  "service": "Paris",
+  "description": "Gère les paris placés par les utilisateurs, de leur création jusqu'à leur règlement (gagné, perdu ou remboursé)",
+  "commandes": [
+    {
+      "nom": "PlacerPari",
+      "description": "Crée un pari sur l'issue d'un match. Le pari est accepté une fois la mise débitée par le service Portefeuille.",
+      "declencheur": "Demande d'un utilisateur",
+      "donnees": {
+        "utilisateurId": "string",
+        "matchId": "string",
+        "selection": "string (DOMICILE | NUL | EXTERIEUR)",
+        "mise": "number"
+      },
+      "regles": [
+        "Le match doit exister dans le réplica MatchReplica avec le statut PROGRAMME",
+        "L'utilisateur doit avoir un portefeuille dans le réplica PortefeuilleReplica",
+        "La mise doit être strictement positive",
+        "La mise ne doit pas dépasser le solde du réplica PortefeuilleReplica",
+        "La cote de la sélection est figée dans le pari au moment de sa création"
+      ],
+      "resultat": "Pari créé avec le statut EN_ATTENTE",
+      "evenementEmis": "PariPlacé",
+      "exemple": {
+        "utilisateurId": "u-001",
+        "matchId": "m-001",
+        "selection": "DOMICILE",
+        "mise": 10
+      }
+    },
+    {
+      "nom": "ConfirmerPari",
+      "description": "Accepte le pari une fois que sa mise a été débitée du portefeuille",
+      "declencheur": "Événement SoldeModifié (raison = DEBIT) du service Portefeuille",
+      "donnees": {
+        "pariId": "string"
+      },
+      "regles": [
+        "Le pari doit exister",
+        "Le statut du pari doit être EN_ATTENTE"
+      ],
+      "resultat": "Pari passé au statut ACCEPTE",
+      "evenementEmis": null,
+      "exemple": {
+        "pariId": "pari-042"
+      }
+    },
+    {
+      "nom": "RefuserPari",
+      "description": "Rejette le pari lorsque le débit de la mise a été refusé par le portefeuille",
+      "declencheur": "Événement DébitRefusé du service Portefeuille",
+      "donnees": {
+        "pariId": "string",
+        "motif": "string"
+      },
+      "regles": [
+        "Le pari doit exister",
+        "Le statut du pari doit être EN_ATTENTE"
+      ],
+      "resultat": "Pari passé au statut REFUSE",
+      "evenementEmis": null,
+      "exemple": {
+        "pariId": "pari-050",
+        "motif": "SOLDE_INSUFFISANT"
+      }
+    },
+    {
+      "nom": "RéglerPari",
+      "description": "Détermine si un pari est gagné ou perdu lorsque son match est terminé",
+      "declencheur": "Événement MatchTerminé du service Matchs",
+      "donnees": {
+        "pariId": "string",
+        "issue": "string (DOMICILE | NUL | EXTERIEUR)"
+      },
+      "regles": [
+        "Le pari doit exister",
+        "Le statut du pari doit être ACCEPTE",
+        "Le pari est GAGNE si sa sélection est égale à l'issue du match, PERDU sinon",
+        "Le gain d'un pari gagné est égal à la mise multipliée par la cote figée"
+      ],
+      "resultat": "Pari passé au statut GAGNE ou PERDU",
+      "evenementEmis": "PariGagné ou PariPerdu",
+      "exemple": {
+        "pariId": "pari-042",
+        "issue": "DOMICILE"
+      }
+    },
+    {
+      "nom": "AnnulerPari",
+      "description": "Annule un pari accepté et rend la mise lorsque son match est annulé",
+      "declencheur": "Événement MatchAnnulé du service Matchs",
+      "donnees": {
+        "pariId": "string",
+        "motif": "string"
+      },
+      "regles": [
+        "Le pari doit exister",
+        "Le statut du pari doit être ACCEPTE"
+      ],
+      "resultat": "Pari passé au statut REMBOURSE",
+      "evenementEmis": "PariRemboursé",
+      "exemple": {
+        "pariId": "pari-060",
+        "motif": "Terrain impraticable"
+      }
+    }
+  ]
 }

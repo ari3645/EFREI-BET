@@ -1,0 +1,17 @@
+{
+  "typeEvenement": "PariPerdu",
+  "description": "Informe le Classement qu'un pari est perdu, ce qui met à jour les statistiques du parieur. Le portefeuille n'est pas modifié : la mise a déjà été débitée.",
+  "emetteur": "Paris",
+  "recepteur": "Classement",
+  "agregatId": "pari-044",
+  "donneesModifiees": "statut",
+  "nouvelleValeur": {
+    "pariId": "pari-044",
+    "utilisateurId": "u-002",
+    "matchId": "m-001",
+    "statut": "PERDU",
+    "mise": 5
+  },
+  "version": 3,
+  "dateEvenement": "2026-10-25T22:41:00+02:00"
+}

@@ -1,0 +1,15 @@
+{
+  "typeEvenement": "SoldeModifié",
+  "description": "Met à jour le solde du réplica du portefeuille dans le service Paris. Avec la raison DEBIT, il confirme aussi le débit de la mise et déclenche l'acceptation du pari.",
+  "emetteur": "Portefeuille",
+  "recepteur": "Paris",
+  "agregatId": "pf-001",
+  "donneesModifiees": "solde",
+  "nouvelleValeur": {
+    "solde": 90,
+    "raison": "DEBIT",
+    "pariId": "pari-042"
+  },
+  "version": 2,
+  "dateEvenement": "2026-10-08T12:00:01+02:00"
+}
