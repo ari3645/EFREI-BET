@@ -1,4 +1,4 @@
-# Étape 7 : stockage dans Redis
+# Étape 5 : stockage dans Redis
 
 Ce dossier contient les commandes Redis qui stockent les agrégats de chaque service et les événements qu'ils échangent. Aucun code applicatif : tout se fait avec `redis-cli`.
 

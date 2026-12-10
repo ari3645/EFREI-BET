@@ -1,4 +1,4 @@
-# Étape 7 : stockage dans Redis
+# Étape 5 : stockage dans Redis
 
 Ce dossier contient les commandes Redis qui stockent les agrégats de chaque service (Matchs, Paris, Portefeuille, Classement) et les événements échangés entre eux. Les clés et les choix de structures sont expliqués dans [`schema-cles.md`](schema-cles.md).
 
