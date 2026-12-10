@@ -111,7 +111,6 @@ Le script [`redis/12-doublon-et-panne.redis`](redis/12-doublon-et-panne.redis) l
 ## Équipe
 
 - Christophe CUI
-- Serenic MOHANRAJU
 - Albin RIVIERE
 - Nabil SAIED
 - Arthus MEURET
